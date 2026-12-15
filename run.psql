@@ -1,0 +1,6 @@
+\set ON_ERROR_STOP on
+\ir 01_schema.sql
+\ir 02_seed.sql
+\ir 03_queries.sql
+\ir 04_explain.sql
+\ir 05_star.sql

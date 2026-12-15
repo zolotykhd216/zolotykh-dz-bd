@@ -1,0 +1,154 @@
+BEFORE
+                                                                                        QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=2799.39..2799.73 rows=134 width=76) (actual time=28.661..28.672 rows=134.00 loops=1)
+   Sort Key: t.due_on, t.task_id
+   Sort Method: quicksort  Memory: 34kB
+   Buffers: shared hit=367 read=658 written=2
+   ->  Nested Loop Left Join  (cost=10.89..2794.66 rows=134 width=76) (actual time=10.428..28.515 rows=134.00 loops=1)
+         Buffers: shared hit=367 read=658 written=2
+         ->  Nested Loop Left Join  (cost=1.43..1524.34 rows=134 width=44) (actual time=0.410..15.626 rows=134.00 loops=1)
+               Join Filter: (s.status_id = h.status_id)
+               Rows Removed by Join Filter: 209
+               Buffers: shared hit=139 read=549 written=2
+               ->  Nested Loop Left Join  (cost=1.43..1516.47 rows=134 width=42) (actual time=0.400..15.453 rows=134.00 loops=1)
+                     Buffers: shared hit=138 read=549 written=2
+                     ->  Hash Join  (cost=1.14..819.00 rows=134 width=38) (actual time=0.387..8.679 rows=134.00 loops=1)
+                           Hash Cond: (t.category_id = c.category_id)
+                           Buffers: shared hit=2 read=283 written=2
+                           ->  Nested Loop  (cost=0.00..817.27 rows=134 width=35) (actual time=0.360..8.496 rows=134.00 loops=1)
+                                 Join Filter: (p.priority_id = t.priority_id)
+                                 Rows Removed by Join Filter: 121
+                                 Buffers: shared hit=1 read=283 written=2
+                                 ->  Nested Loop  (cost=0.00..811.22 rows=134 width=34) (actual time=0.337..8.311 rows=134.00 loops=1)
+                                       Buffers: shared read=283 written=2
+                                       ->  Seq Scan on app_user u  (cost=0.00..3.88 rows=1 width=12) (actual time=0.189..0.200 rows=1.00 loops=1)
+                                             Filter: (user_id = 42)
+                                             Rows Removed by Filter: 149
+                                             Buffers: shared read=2 written=1
+                                       ->  Seq Scan on task t  (cost=0.00..806.00 rows=134 width=30) (actual time=0.130..8.022 rows=134.00 loops=1)
+                                             Filter: ((due_on >= '2026-10-01'::date) AND (due_on < '2026-12-01'::date) AND (owner_id = 42))
+                                             Rows Removed by Filter: 29866
+                                             Buffers: shared read=281 written=1
+                                 ->  Materialize  (cost=0.00..1.04 rows=3 width=9) (actual time=0.000..0.000 rows=1.90 loops=134)
+                                       Storage: Memory  Maximum Storage: 17kB
+                                       Buffers: shared hit=1
+                                       ->  Seq Scan on priority p  (cost=0.00..1.03 rows=3 width=9) (actual time=0.011..0.013 rows=3.00 loops=1)
+                                             Buffers: shared hit=1
+                           ->  Hash  (cost=1.06..1.06 rows=6 width=11) (actual time=0.016..0.017 rows=6.00 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on category c  (cost=0.00..1.06 rows=6 width=11) (actual time=0.009..0.009 rows=6.00 loops=1)
+                                       Buffers: shared hit=1
+                     ->  Limit  (cost=0.29..5.19 rows=1 width=20) (actual time=0.049..0.049 rows=1.00 loops=134)
+                           Buffers: shared hit=136 read=266
+                           ->  Index Scan using task_status_history_latest_idx on task_status_history h  (cost=0.29..10.08 rows=2 width=20) (actual time=0.049..0.049 rows=1.00 loops=134)
+                                 Index Cond: (task_id = t.task_id)
+                                 Index Searches: 134
+                                 Buffers: shared hit=136 read=266
+               ->  Materialize  (cost=0.00..1.06 rows=4 width=10) (actual time=0.000..0.000 rows=2.56 loops=134)
+                     Storage: Memory  Maximum Storage: 17kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on task_status s  (cost=0.00..1.04 rows=4 width=10) (actual time=0.006..0.007 rows=4.00 loops=1)
+                           Buffers: shared hit=1
+         ->  Aggregate  (cost=9.46..9.47 rows=1 width=32) (actual time=0.095..0.095 rows=1.00 loops=134)
+               Buffers: shared hit=228 read=109
+               ->  Sort  (cost=9.45..9.46 rows=1 width=7) (actual time=0.092..0.092 rows=0.51 loops=134)
+                     Sort Key: g.name
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=228 read=109
+                     ->  Nested Loop  (cost=0.29..9.44 rows=1 width=7) (actual time=0.088..0.088 rows=0.51 loops=134)
+                           Join Filter: (tg.tag_id = g.tag_id)
+                           Rows Removed by Join Filter: 1
+                           Buffers: shared hit=228 read=109
+                           ->  Index Only Scan using task_tag_pkey on task_tag tg  (cost=0.29..8.30 rows=1 width=4) (actual time=0.084..0.084 rows=0.51 loops=134)
+                                 Index Cond: (task_id = t.task_id)
+                                 Heap Fetches: 0
+                                 Index Searches: 134
+                                 Buffers: shared hit=160 read=109
+                           ->  Seq Scan on tag g  (cost=0.00..1.06 rows=6 width=11) (actual time=0.002..0.002 rows=3.00 loops=68)
+                                 Buffers: shared hit=68
+ Planning:
+   Buffers: shared hit=16 read=4 written=1
+ Planning Time: 1.316 ms
+ Execution Time: 28.833 ms
+(71 rows)
+
+CREATE INDEX
+AFTER
+                                                                                        QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=2229.94..2230.27 rows=134 width=76) (actual time=12.505..12.514 rows=134.00 loops=1)
+   Sort Key: t.due_on, t.task_id
+   Sort Method: quicksort  Memory: 34kB
+   Buffers: shared hit=365 read=516 written=12
+   ->  Nested Loop Left Join  (cost=17.95..2225.20 rows=134 width=76) (actual time=0.501..12.385 rows=134.00 loops=1)
+         Buffers: shared hit=365 read=516 written=12
+         ->  Nested Loop Left Join  (cost=8.49..954.88 rows=134 width=44) (actual time=0.431..9.475 rows=134.00 loops=1)
+               Join Filter: (s.status_id = h.status_id)
+               Rows Removed by Join Filter: 209
+               Buffers: shared hit=137 read=407 written=9
+               ->  Nested Loop Left Join  (cost=8.49..947.02 rows=134 width=42) (actual time=0.410..9.261 rows=134.00 loops=1)
+                     Buffers: shared hit=136 read=407 written=9
+                     ->  Hash Join  (cost=8.20..249.55 rows=134 width=38) (actual time=0.354..1.521 rows=134.00 loops=1)
+                           Hash Cond: (t.priority_id = p.priority_id)
+                           Buffers: shared hit=2 read=139 written=5
+                           ->  Hash Join  (cost=7.13..247.63 rows=134 width=37) (actual time=0.313..1.373 rows=134.00 loops=1)
+                                 Hash Cond: (t.category_id = c.category_id)
+                                 Buffers: shared hit=1 read=139 written=5
+                                 ->  Nested Loop  (cost=6.00..245.90 rows=134 width=34) (actual time=0.291..1.193 rows=134.00 loops=1)
+                                       Buffers: shared read=139 written=5
+                                       ->  Seq Scan on app_user u  (cost=0.00..3.88 rows=1 width=12) (actual time=0.093..0.101 rows=1.00 loops=1)
+                                             Filter: (user_id = 42)
+                                             Rows Removed by Filter: 149
+                                             Buffers: shared read=2
+                                       ->  Bitmap Heap Scan on task t  (cost=6.00..240.68 rows=134 width=30) (actual time=0.194..1.029 rows=134.00 loops=1)
+                                             Recheck Cond: ((owner_id = 42) AND (due_on >= '2026-10-01'::date) AND (due_on < '2026-12-01'::date))
+                                             Heap Blocks: exact=134
+                                             Buffers: shared read=137 written=5
+                                             ->  Bitmap Index Scan on task_owner_due_date_idx  (cost=0.00..5.96 rows=134 width=0) (actual time=0.089..0.089 rows=134.00 loops=1)
+                                                   Index Cond: ((owner_id = 42) AND (due_on >= '2026-10-01'::date) AND (due_on < '2026-12-01'::date))
+                                                   Index Searches: 1
+                                                   Buffers: shared read=3
+                                 ->  Hash  (cost=1.06..1.06 rows=6 width=11) (actual time=0.011..0.012 rows=6.00 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                       Buffers: shared hit=1
+                                       ->  Seq Scan on category c  (cost=0.00..1.06 rows=6 width=11) (actual time=0.007..0.008 rows=6.00 loops=1)
+                                             Buffers: shared hit=1
+                           ->  Hash  (cost=1.03..1.03 rows=3 width=9) (actual time=0.032..0.032 rows=3.00 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on priority p  (cost=0.00..1.03 rows=3 width=9) (actual time=0.024..0.025 rows=3.00 loops=1)
+                                       Buffers: shared hit=1
+                     ->  Limit  (cost=0.29..5.19 rows=1 width=20) (actual time=0.057..0.057 rows=1.00 loops=134)
+                           Buffers: shared hit=134 read=268 written=4
+                           ->  Index Scan using task_status_history_latest_idx on task_status_history h  (cost=0.29..10.08 rows=2 width=20) (actual time=0.056..0.056 rows=1.00 loops=134)
+                                 Index Cond: (task_id = t.task_id)
+                                 Index Searches: 134
+                                 Buffers: shared hit=134 read=268 written=4
+               ->  Materialize  (cost=0.00..1.06 rows=4 width=10) (actual time=0.000..0.000 rows=2.56 loops=134)
+                     Storage: Memory  Maximum Storage: 17kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on task_status s  (cost=0.00..1.04 rows=4 width=10) (actual time=0.011..0.013 rows=4.00 loops=1)
+                           Buffers: shared hit=1
+         ->  Aggregate  (cost=9.46..9.47 rows=1 width=32) (actual time=0.020..0.020 rows=1.00 loops=134)
+               Buffers: shared hit=228 read=109 written=3
+               ->  Sort  (cost=9.45..9.46 rows=1 width=7) (actual time=0.017..0.018 rows=0.51 loops=134)
+                     Sort Key: g.name
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=228 read=109 written=3
+                     ->  Nested Loop  (cost=0.29..9.44 rows=1 width=7) (actual time=0.014..0.014 rows=0.51 loops=134)
+                           Join Filter: (tg.tag_id = g.tag_id)
+                           Rows Removed by Join Filter: 1
+                           Buffers: shared hit=228 read=109 written=3
+                           ->  Index Only Scan using task_tag_pkey on task_tag tg  (cost=0.29..8.30 rows=1 width=4) (actual time=0.010..0.010 rows=0.51 loops=134)
+                                 Index Cond: (task_id = t.task_id)
+                                 Heap Fetches: 0
+                                 Index Searches: 134
+                                 Buffers: shared hit=160 read=109 written=3
+                           ->  Seq Scan on tag g  (cost=0.00..1.06 rows=6 width=11) (actual time=0.002..0.002 rows=3.00 loops=68)
+                                 Buffers: shared hit=68
+ Planning:
+   Buffers: shared hit=39 read=8 written=2
+ Planning Time: 3.053 ms
+ Execution Time: 12.671 ms
